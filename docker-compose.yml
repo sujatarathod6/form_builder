@@ -1,0 +1,155 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Databases
+  form-db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_DB: form_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - form-db-data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  artifact-db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_DB: artifact_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - artifact-db-data:/var/lib/postgresql/data
+    ports:
+      - "5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  bootcamp-db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_DB: bootcamp_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - bootcamp-db-data:/var/lib/postgresql/data
+    ports:
+      - "5434:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # Core Services
+  form-service:
+    build: ./services/form-service
+    ports:
+      - "8001:8001"
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@form-db:5432/form_db
+      PORT: 8001
+    depends_on:
+      form-db:
+        condition: service_healthy
+    command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8001 --reload"
+    volumes:
+      - ./services/form-service/app:/app/app
+
+  artifact-service:
+    build: ./services/artifact-service
+    ports:
+      - "8002:8002"
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@artifact-db:5432/artifact_db
+      PORT: 8002
+    depends_on:
+      artifact-db:
+        condition: service_healthy
+    command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8002 --reload"
+    volumes:
+      - ./services/artifact-service/app:/app/app
+
+  bootcamp-service:
+    build: ./services/bootcamp-service
+    ports:
+      - "8003:8003"
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@bootcamp-db:5432/bootcamp_db
+      PORT: 8003
+    depends_on:
+      bootcamp-db:
+        condition: service_healthy
+    command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8003 --reload"
+    volumes:
+      - ./services/bootcamp-service/app:/app/app
+
+  validation-service:
+    build: ./services/validation-service
+    ports:
+      - "8004:8004"
+    environment:
+      PORT: 8004
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8004 --reload
+    volumes:
+      - ./services/validation-service/app:/app/app
+
+  communication-service:
+    build: ./services/communication-service
+    ports:
+      - "8005:8005"
+    environment:
+      PORT: 8005
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8005 --reload
+    volumes:
+      - ./services/communication-service/app:/app/app
+
+  gateway:
+    build: ./services/gateway
+    ports:
+      - "8000:8000"
+    environment:
+      FORM_SERVICE_URL: http://form-service:8001
+      ARTIFACT_SERVICE_URL: http://artifact-service:8002
+      BOOTCAMP_SERVICE_URL: http://bootcamp-service:8003
+      VALIDATION_SERVICE_URL: http://validation-service:8004
+      COMMUNICATION_SERVICE_URL: http://communication-service:8005
+      VALIDATION_SERVICE_ENABLED: "true"
+      COMMUNICATION_SERVICE_ENABLED: "true"
+      JWT_SECRET: your-secret-key-change-in-production-please
+      JWT_ALGORITHM: HS256
+      ACCESS_TOKEN_EXPIRE_MINUTES: 30
+    depends_on:
+      - form-service
+      - artifact-service
+      - bootcamp-service
+      - validation-service
+      - communication-service
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+    volumes:
+      - ./services/gateway/app:/app/app
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "5173:5173"
+    environment:
+      VITE_GATEWAY_URL: http://localhost:8000/api
+    volumes:
+      - ./frontend/src:/app/src
+      - ./frontend/public:/app/public
+    command: npm run dev -- --host
+
+volumes:
+  form-db-data:
+  artifact-db-data:
+  bootcamp-db-data:
