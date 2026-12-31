@@ -55,16 +55,20 @@ Use the code samples from the original architecture document to populate:
 - `frontend/src/features/*/` - Feature modules
 - Component templates from architecture doc
 
-### Step 2: Use Code Generator
+### Step 2: Use the Code Templates
 
-I've created a template in `CODE_TEMPLATES.md` that contains all the code needed.
+Refer to CODE_TEMPLATES.md for the available
+code examples and implementation guidance.
 
-Simply run:
-```bash
-python3 populate_services.py
-```
+Copy the relevant code examples into the
+appropriate project files, following the
+directory structure described in Step 1.
 
-This will read CODE_TEMPLATES.md and generate all service files.
+Note: The populate_services.py script is not
+included in this repository, so the
+previously documented generator command
+cannot be used.
+
 
 ### Step 3: Docker Compose Up
 
