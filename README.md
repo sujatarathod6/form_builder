@@ -6,6 +6,8 @@
 
 > [!IMPORTANT]
 > **You're welcome to read this code. To run, copy, change or share it, [ask me first](https://github.com/Shreyas3435/form_builder/issues/new?title=Permission%20request&body=Who%20I%20am%3A%0A%0AWhat%20I%20want%20to%20use%3A%0A%0AWhat%20for%3A%0A).** It is not open source.
+>
+> **Want to help?** You can fork, run and change it to send a pull request. Start with [CONTRIBUTING.md](CONTRIBUTING.md).
 
 > [!NOTE]
 > **This is a scaffold, not a finished app.** Each service starts and answers a health check, and the page shows a welcome screen. Sign-in, saving and the editor are designed but not built.
